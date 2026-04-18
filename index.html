@@ -1,0 +1,596 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Viação Satélite - Sistema Operacional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; }
+
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes busMove {
+            from { transform: translateX(-200px); }
+            to { transform: translateX(600px); }
+        }
+
+        .animate-bus {
+            animation: busMove 3s linear infinite;
+        }
+
+        .conic-gradient-bg {
+            background: conic-gradient(from 0deg, #001a66, #997a00, #001a66);
+            animation: spin-slow 10s linear infinite;
+        }
+
+        .screen { display: none; height: 100vh; flex-direction: column; }
+        .screen.active { display: flex; }
+
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        
+        .btn-active-scale:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="bg-black text-slate-900 overflow-hidden">
+
+    <div id="app-container" class="mx-auto w-full max-w-[450px] h-screen bg-white relative overflow-hidden shadow-2xl flex flex-col">
+        
+        <!-- TELA 0: INTRODUÇÃO -->
+        <div id="screen-intro" class="screen active bg-[#000a33] items-center justify-center">
+            <div class="absolute inset-0 opacity-40 conic-gradient-bg scale-[3]"></div>
+            <div class="relative z-10 flex flex-col items-center animate-pulse">
+                <div class="w-24 h-24 bg-white/5 border-2 border-[#997a00] rounded-3xl flex items-center justify-center mb-6 backdrop-blur-md">
+                    <span class="text-[#997a00] text-7xl font-black italic italic">S</span>
+                </div>
+                <h1 class="text-white font-black tracking-[0.4em] text-[10px] uppercase">Viação Satélite</h1>
+            </div>
+        </div>
+
+        <!-- TELA 1: LOGIN -->
+        <div id="screen-login" class="screen p-8 justify-center items-center bg-white">
+            <div class="w-20 h-20 mb-6 bg-[#000a33] border-4 border-[#997a00] rounded-2xl flex items-center justify-center shadow-lg">
+                <span class="text-[#997a00] text-6xl font-black italic">S</span>
+            </div>
+            <h1 class="text-2xl font-black text-[#000a33] tracking-tighter">Olá, Bem-vindo!</h1>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-10">Controlo de Jornada</p>
+            
+            <div class="w-full space-y-4">
+                <div class="relative">
+                    <i data-lucide="user" class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 w-5 h-5"></i>
+                    <input type="text" id="login-name" placeholder="Nome do Motorista" class="w-full p-5 pl-12 rounded-2xl bg-slate-50 border border-slate-100 font-bold outline-none text-slate-700">
+                </div>
+                <div class="relative">
+                    <i data-lucide="shield-check" class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 w-5 h-5"></i>
+                    <select id="login-role" class="w-full p-5 pl-12 rounded-2xl bg-slate-50 border border-slate-100 font-bold outline-none appearance-none text-slate-700 bg-white">
+                        <option value="">Cargo</option>
+                        <option value="Motorista">Motorista</option>
+                        <option value="Fiscal">Fiscal</option>
+                    </select>
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-[#000a33] text-white p-5 rounded-2xl font-black text-xl shadow-xl active:scale-95 transition-all mt-6 border-b-4 border-black">ENTRAR</button>
+            </div>
+        </div>
+
+        <!-- TELA 2: MENU PRINCIPAL -->
+        <div id="screen-menu" class="screen p-4 bg-slate-50">
+            <div class="flex justify-between items-center mb-4 bg-white p-4 rounded-2xl shadow-sm border-b-2 border-[#997a00]">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center text-[#000a33] shadow-inner">
+                        <i data-lucide="user" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 id="user-display-name" class="text-xs font-black text-[#000a33] uppercase leading-none">---</h2>
+                        <p id="user-display-role" class="text-[9px] font-bold text-[#997a00] uppercase mt-1">---</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="text-red-400 p-2"><i data-lucide="log-out" class="w-5 h-5"></i></button>
+            </div>
+
+            <div id="history-container" class="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-hide">
+                <!-- Histórico de Viagens -->
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 mt-4">
+                <button id="btn-escala-urbana" onclick="sortearEscala('urbano')" class="p-6 rounded-[2rem] font-black flex items-center justify-between shadow-lg btn-active-scale transition-all bg-[#000a33] text-white border-b-4 border-black group">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-[#997a00] p-3 rounded-2xl"><i data-lucide="bus" class="w-6 h-6"></i></div>
+                        <div class="text-left leading-none">
+                            <span class="text-sm block mb-1">ESCALA URBANA</span>
+                            <span class="text-[8px] opacity-60 uppercase font-bold tracking-widest">Sorteio de Linhas Locais</span>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="text-[#997a00]"></i>
+                </button>
+
+                <button id="btn-escala-rodo" onclick="sortearEscala('rodoviario')" class="p-6 rounded-[2rem] font-black flex items-center justify-between shadow-lg btn-active-scale transition-all bg-slate-700 text-white border-b-4 border-slate-900">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-[#0284c7] p-3 rounded-2xl"><i data-lucide="zap" class="w-6 h-6"></i></div>
+                        <div class="text-left leading-none">
+                            <span class="text-sm block mb-1">ESCALA RODOVIÁRIA</span>
+                            <span class="text-[8px] opacity-60 uppercase font-bold tracking-widest">Sorteio de Linhas de Viagem</span>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="text-[#0284c7]"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- TELA 3: CONECTANDO (CARREGAMENTO) -->
+        <div id="screen-connecting" class="screen bg-[#000a33] items-center justify-center p-10 text-center">
+            <div class="w-20 h-20 border-4 border-white/5 border-t-[#997a00] rounded-full animate-spin mb-8 shadow-2xl"></div>
+            <h2 class="text-white font-black text-xl leading-tight uppercase tracking-tighter">Sincronizando Escala...</h2>
+            <div class="w-full h-1.5 bg-white/10 mt-10 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-[#997a00] transition-all duration-100" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- TELA 4: RESULTADO DO SORTEIO -->
+        <div id="screen-result" class="screen items-center justify-center p-6 bg-slate-100">
+            <div class="bg-white p-10 rounded-[4rem] shadow-2xl text-center border-4 border-[#997a00] w-full relative animate-in zoom-in duration-300">
+                <div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-[#997a00] text-white px-8 py-2 rounded-full font-black text-[10px] uppercase shadow-lg">Definido via Satélite</div>
+                <h2 class="text-[#000a33] font-black text-2xl uppercase mb-8 tracking-tighter">Escala Definida</h2>
+                <div class="bg-slate-50 p-8 rounded-[3rem] mb-10 border border-slate-100 shadow-inner">
+                    <p id="res-mapa" class="text-[#997a00] font-black text-xl uppercase mb-2 leading-none">---</p>
+                    <div class="h-0.5 w-12 bg-slate-200 mx-auto my-4"></div>
+                    <h3 id="res-linha" class="text-[#000a33] font-black text-3xl uppercase tracking-tighter leading-none">---</h3>
+                    <p id="res-desc" class="text-[10px] font-bold text-slate-400 uppercase mt-6 tracking-widest leading-none">---</p>
+                </div>
+                <button onclick="irParaOperacao()" class="w-full bg-[#000a33] text-white p-6 rounded-2xl font-black text-xl shadow-lg border-b-4 border-black">COMEÇAR</button>
+            </div>
+        </div>
+
+        <!-- TELA 5: OPERAÇÃO (PAINEL DO MOTORISTA) -->
+        <div id="screen-schedule" class="screen bg-white">
+            <!-- Header Operacional -->
+            <div class="bg-[#000a33] py-2 px-4 flex justify-between items-center text-white border-b border-[#997a00]">
+                <div class="flex items-center gap-2">
+                    <div id="trip-badge" class="w-5 h-5 bg-green-500 rounded-full flex items-center justify-center font-bold text-[10px]">1</div>
+                    <span id="trip-label" class="text-[10px] font-black uppercase tracking-widest">Viagem 1 de 2</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-1.5 h-1.5 bg-red-500 rounded-full animate-ping"></div>
+                    <span id="clock" class="text-[10px] font-black uppercase tracking-tighter">00:00:00</span>
+                </div>
+            </div>
+
+            <div class="bg-[#f0ba00] py-3 px-4 text-white flex items-center justify-between border-b border-white/10">
+                <div class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i><h3 id="op-mapa" class="text-xs font-black uppercase leading-none">---</h3></div>
+                <span class="text-[8px] font-bold opacity-60 uppercase">Mapa</span>
+            </div>
+            <div class="bg-[#007cc3] py-3 px-4 text-white flex items-center justify-between shadow-md">
+                <div class="flex items-center gap-2"><i data-lucide="bus" class="w-4 h-4"></i><h3 id="op-linha" class="text-xs font-black uppercase leading-none">---</h3></div>
+                <span class="text-[8px] font-bold opacity-60 uppercase">Linha</span>
+            </div>
+
+            <!-- Painel de Configuração / Cronómetro -->
+            <div class="flex-1 p-4 bg-slate-50 flex flex-col gap-4 overflow-hidden">
+                
+                <div id="panel-pre-trip" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm text-center">
+                            <p class="text-[8px] font-black text-slate-400 uppercase mb-1">Próxima Saída</p>
+                            <p id="op-next-time" class="text-2xl font-black text-[#000a33] leading-none tracking-tighter">00:00</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-center relative ring-2 ring-[#997a00]/5">
+                            <i data-lucide="hash" class="absolute left-2 top-2 text-[#997a00]/30 w-3 h-3"></i>
+                            <p class="text-[8px] font-black text-slate-400 uppercase mb-1">Prefixo (Carro)</p>
+                            <input type="text" id="vehicle-prefix" placeholder="EX: 4001" class="text-center w-full font-black text-xl text-[#000a33] outline-none bg-transparent placeholder:text-slate-200">
+                        </div>
+                    </div>
+
+                    <p class="text-[9px] font-black text-slate-400 uppercase text-center tracking-widest leading-none">SELECIONE O SENTIDO DA VIAGEM:</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="selectDirection('Ida')" class="dir-btn py-4 rounded-2xl border-2 font-black text-xs transition-all bg-white border-slate-100 text-slate-300">Ida</button>
+                        <button onclick="selectDirection('Volta')" class="dir-btn py-4 rounded-2xl border-2 font-black text-xs transition-all bg-white border-slate-100 text-slate-300">Volta</button>
+                        <button onclick="selectDirection('Circular')" class="dir-btn py-4 rounded-2xl border-2 font-black text-xs transition-all bg-white border-slate-100 text-slate-300">Circular</button>
+                    </div>
+
+                    <div id="error-alert" class="hidden bg-red-50 text-red-600 p-3 rounded-xl border border-red-200 flex items-center gap-3 animate-bounce">
+                        <i data-lucide="alert-circle" class="w-5 h-5"></i>
+                        <span id="error-text" class="text-[9px] font-black uppercase">---</span>
+                    </div>
+                </div>
+
+                <div id="panel-active-trip" class="hidden flex-1 flex flex-col">
+                    <div class="bg-[#3399dd] flex text-[8px] uppercase py-2 px-3 text-center font-black text-white border-t border-white/10 shadow-sm">
+                        <div class="w-1/4">Escala</div><div class="w-1/4">Sentido</div><div class="w-1/4">Saída</div><div class="w-1/4">Carro</div>
+                    </div>
+                    <div class="flex items-center py-5 px-3 border-b border-slate-100 text-center bg-blue-50/20 shadow-inner">
+                        <div id="active-line" class="w-1/4 font-black text-[11px] text-[#000a33]">---</div>
+                        <div class="w-1/4 flex justify-center"><span id="active-dir" class="bg-[#000a33] text-[#997a00] px-2 py-1 rounded-lg text-[9px] font-black uppercase shadow-sm leading-none">---</span></div>
+                        <div id="active-time" class="w-1/4 font-black text-lg text-[#000a33] tracking-tighter leading-none">---</div>
+                        <div id="active-prefix" class="w-1/4 font-black text-lg text-[#000a33] tracking-tighter leading-none">---</div>
+                    </div>
+                    <div class="flex-1 flex flex-col items-center justify-center opacity-10 animate-pulse">
+                        <i data-lucide="navigation" class="w-24 h-24 rotate-45 text-[#000a33]"></i>
+                        <p class="text-sm font-black uppercase tracking-[0.5em] mt-6 italic">Rastreamento via Satélite</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botões de Ação -->
+            <div class="p-4 bg-white border-t space-y-3">
+                <div id="trip-timer-box" class="hidden bg-red-600 text-white py-3 rounded-2xl flex justify-center items-center gap-4 shadow-inner">
+                   <div class="w-3 h-3 bg-white rounded-full animate-ping"></div>
+                   <span id="duration-clock" class="text-3xl font-black tracking-tighter">00:00</span>
+                </div>
+                <button id="btn-trip-action" onclick="handleTripAction()" class="w-full p-6 rounded-2xl font-black text-xl text-white shadow-xl btn-active-scale transition-all bg-green-600 border-b-4 border-black/20">CONFIRMAR SAÍDA</button>
+            </div>
+        </div>
+
+        <!-- MODAL: PARABÉNS (ANIMAÇÃO) -->
+        <div id="modal-congrats" class="absolute inset-0 z-[500] bg-green-600 hidden flex-col items-center justify-center p-8 text-white text-center overflow-hidden">
+            <div class="absolute top-1/2 left-0 w-full transform -translate-y-1/2 pointer-events-none h-40 overflow-hidden">
+                <i data-lucide="bus" class="absolute w-32 h-32 opacity-25 animate-bus"></i>
+            </div>
+            <div class="relative z-10 animate-bounce mb-8">
+                <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-2xl ring-8 ring-white/20">
+                    <i data-lucide="check-circle" class="w-16 h-16 text-green-600"></i>
+                </div>
+            </div>
+            <h2 class="text-4xl font-black uppercase tracking-tighter mb-4 relative z-10 drop-shadow-lg">Parabéns!</h2>
+            <p class="text-lg font-bold opacity-90 mb-14 relative z-10 leading-tight">Ciclo de 2 viagens obrigatórias<br>concluído com sucesso!</p>
+            
+            <div class="bg-white/10 backdrop-blur-2xl p-8 rounded-[3.5rem] border-2 border-white/20 w-full relative z-10 shadow-2xl">
+                <p class="font-black text-[10px] uppercase mb-8 tracking-widest opacity-90">Deseja continuar nesta escala?</p>
+                <div class="flex flex-col gap-4">
+                    <button onclick="handleDecision('continue')" class="w-full bg-white text-green-700 p-6 rounded-[2rem] font-black text-2xl shadow-xl btn-active-scale">SIM, CONTINUAR</button>
+                    <button onclick="handleDecision('stop')" class="w-full bg-green-900 text-white p-5 rounded-[2rem] font-black text-sm uppercase tracking-widest border border-white/20 active:scale-95">NÃO, VER HISTÓRICO</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTÃO DE APOIO -->
+        <button id="float-help" onclick="toggleHelp(true)" class="absolute bottom-10 right-8 w-14 h-14 bg-[#997a00] text-white rounded-full shadow-lg flex items-center justify-center z-[200] btn-active-scale border-2 border-white"><i data-lucide="help-circle" class="w-8 h-8"></i></button>
+
+        <!-- MODAIS FIXOS -->
+        <div id="modal-help" class="absolute inset-0 z-[600] bg-black/85 backdrop-blur-md hidden items-center justify-center p-8">
+            <div class="bg-white w-full rounded-[4rem] p-10 text-center shadow-2xl relative animate-in zoom-in duration-200">
+                <div class="w-20 h-20 bg-[#000a33] rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-xl border-b-4 border-[#997a00]"><i data-lucide="phone" class="w-10 h-10 text-[#997a00]"></i></div>
+                <h2 class="text-[#000a33] font-black text-2xl uppercase mb-10 tracking-tighter leading-none">Central Fiscal</h2>
+                <div class="space-y-4 mb-10">
+                    <a href="tel:13995974481" class="flex items-center justify-between p-5 bg-slate-50 rounded-2xl border text-left leading-none">
+                        <div><p class="text-[9px] font-black text-slate-400 uppercase mb-1">Fiscalização 1</p><p class="font-black text-slate-700 text-lg leading-none">(13) 99597-4481</p></div>
+                        <i data-lucide="chevron-right" class="text-slate-300 w-4 h-4"></i>
+                    </a>
+                    <a href="tel:28999696938" class="flex items-center justify-between p-5 bg-slate-50 rounded-2xl border text-left leading-none">
+                        <div><p class="text-[9px] font-black text-slate-400 uppercase mb-1">Fiscalização 2</p><p class="font-black text-slate-700 text-lg leading-none">(28) 99969-6938</p></div>
+                        <i data-lucide="chevron-right" class="text-slate-300 w-4 h-4"></i>
+                    </a>
+                </div>
+                <button onclick="toggleHelp(false)" class="w-full bg-[#000a33] text-white p-5 rounded-2xl font-black text-xs uppercase tracking-widest">Fechar</button>
+            </div>
+        </div>
+
+        <div id="modal-confirm" class="absolute inset-0 z-[600] bg-black/90 backdrop-blur-sm hidden items-center justify-center p-8">
+            <div class="bg-white w-full rounded-[4rem] p-10 text-center shadow-2xl animate-in zoom-in duration-200">
+                <div class="w-20 h-20 bg-red-100 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-inner"><i data-lucide="alert-circle" class="w-10 h-10 text-red-600"></i></div>
+                <h2 class="text-[#000a33] font-black text-2xl uppercase mb-3 leading-none tracking-tighter">Finalizar?</h2>
+                <p class="text-slate-500 text-sm mb-10 leading-tight px-4">Confirma que concluiu esta viagem e deseja registá-la?</p>
+                <div class="flex flex-col gap-4">
+                    <button onclick="finalizarViagemDefinitivo()" class="w-full bg-green-600 text-white p-6 rounded-2xl font-black text-2xl shadow-xl btn-active-scale">SIM, FINALIZAR</button>
+                    <button onclick="toggleConfirm(false)" class="w-full bg-slate-100 text-slate-400 p-4 rounded-2xl font-black uppercase text-[10px]">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="h-6 bg-white flex justify-center items-center pb-2"><div class="w-32 h-1.5 bg-slate-200 rounded-full"></div></div>
+    </div>
+
+    <script>
+        // --- BASE DE DADOS ---
+        const DB_RODOVIARIO = [
+            { mapa: 'Mapa Rodoviário', linha: 'LINHA RODOVIÁRIA', tipo: 'rodoviario', desc: 'RODOVIÁRIO', cor: '#4b5563' }
+        ];
+
+        const DB_URBANO = [
+            // CCS
+            ...['9032-10TS', '9032-10TP', '9005-10TS', '9005-10TP', '903221'].map(l => ({ mapa: 'Mapa CCS', linha: l, tipo: 'urbano', desc: 'CONVENCIONAL', cor: '#16a34a' })),
+            { mapa: 'Mapa CCS', linha: '9006-10TS', tipo: 'micro', desc: 'MICRO', cor: '#eab308' },
+            { mapa: 'Mapa CCS', linha: '9006-10TP', tipo: 'micro', desc: 'MICRO', cor: '#eab308' },
+            { mapa: 'Mapa CCS', linha: '9166-10', tipo: 'articulado', desc: 'ARTICULADO', cor: '#2563eb' },
+            // Guarulhos
+            { mapa: 'Mapa Guarulhos', linha: '490EX JD.ST PAULA', tipo: 'micro', desc: 'MICRO ÔNIBUS', cor: '#eab308' },
+            { mapa: 'Mapa Guarulhos', linha: '490EX TERMINAL SJ', tipo: 'urbano', desc: 'CONVENCIONAL', cor: '#16a34a' },
+            { mapa: 'Mapa Guarulhos', linha: '484 VILA RICA', tipo: 'micro', desc: 'MICRO ÔNIBUS', cor: '#eab308' },
+            { mapa: 'Mapa Guarulhos', linha: '484 TERMINAL SJ', tipo: 'urbano', desc: 'CONVENCIONAL', cor: '#16a34a' },
+            { mapa: 'Mapa Guarulhos', linha: '44 METACIL', tipo: 'urbano', desc: 'CONVENCIONAL', cor: '#16a34a' },
+            // Barreiros V3
+            ...['101','102','103','104','105','111','113','201','202','203','204','205','206'].map(l => ({ mapa: 'Mapa Barreiros V3', linha: l, tipo: 'urbano', desc: 'CONVENCIONAL', cor: '#16a34a' })),
+            // Morro Alto
+            ...['501','502','503','504','505','506','507','508','509','510','511','512','513','514','515','516','517','518','519','520','300 TERMINAL CENTRAL','105','106','107','108'].map(l => {
+                const isConv = Math.random() < 0.05;
+                return { mapa: 'Mapa Morro Alto', linha: l, tipo: isConv ? 'urbano' : 'micro', desc: isConv ? 'CONVENCIONAL' : 'MICRO ÔNIBUS', cor: isConv ? '#16a34a' : '#eab308' };
+            })
+        ];
+
+        // --- ESTADO DA APP ---
+        let appState = {
+            user: { name: '', role: '' },
+            history: [],
+            currentLine: null,
+            tripCount: 0,
+            selectedDirection: '',
+            vehiclePrefix: '',
+            tripStartTime: null,
+            timerInterval: null
+        };
+
+        const WHATSAPP_LINK = "https://chat.whatsapp.com/DpBDN27Hrt4yBZI19fUgs?mode=gi_t";
+
+        // --- SISTEMA DE ÁUDIO ---
+        const AudioSys = {
+            ctx: null,
+            init() { if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(type) {
+                this.init();
+                const now = this.ctx.currentTime;
+                if(type === 'click') {
+                    const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.frequency.setValueAtTime(800, now);
+                    g.gain.setValueAtTime(0.1, now); g.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    o.start(); o.stop(now + 0.1);
+                } else if(type === 'success') {
+                    [523, 659, 783, 1046].forEach((f, i) => {
+                        const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+                        o.connect(g); g.connect(this.ctx.destination);
+                        o.frequency.setValueAtTime(f, now + i * 0.1);
+                        g.gain.setValueAtTime(0.05, now + i * 0.1);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.4);
+                        o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.4);
+                    });
+                }
+            }
+        };
+
+        // --- NAVEGAÇÃO ---
+        function setScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-' + id).classList.add('active');
+            if(id !== 'intro') AudioSys.play('click');
+            
+            if(id === 'menu') renderHistory();
+            if(id === 'schedule') renderOperationUI();
+        }
+
+        // --- LOGIN ---
+        function handleLogin() {
+            const name = document.getElementById('login-name').value;
+            const role = document.getElementById('login-role').value;
+            if(!name || !role) return;
+            appState.user = { name, role };
+            document.getElementById('user-display-name').innerText = name;
+            document.getElementById('user-display-role').innerText = role;
+            setScreen('menu');
+        }
+
+        function logout() {
+            appState.user = { name: '', role: '' };
+            setScreen('login');
+        }
+
+        // --- SORTEIO ---
+        function sortearEscala(type) {
+            setScreen('connecting');
+            let p = 0;
+            const bar = document.getElementById('progress-bar');
+            const interval = setInterval(() => {
+                p += 2.5;
+                bar.style.width = p + '%';
+                if(p >= 100) {
+                    clearInterval(interval);
+                    const db = type === 'rodoviario' ? DB_RODOVIARIO : DB_URBANO;
+                    appState.currentLine = db[Math.floor(Math.random() * db.length)];
+                    appState.tripCount = 0;
+                    appState.vehiclePrefix = '';
+                    appState.selectedDirection = '';
+                    
+                    document.getElementById('res-mapa').innerText = appState.currentLine.mapa;
+                    document.getElementById('res-linha').innerText = appState.currentLine.linha;
+                    document.getElementById('res-desc').innerText = appState.currentLine.desc;
+                    
+                    setScreen('result');
+                    AudioSys.play('success');
+                }
+            }, 50);
+        }
+
+        function irParaOperacao() {
+            setScreen('schedule');
+        }
+
+        // --- OPERAÇÃO ---
+        function getNextDeparture() {
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            let table = [];
+            for (let i = 0; i < 24 * 60; i += 45) {
+                const h = Math.floor(i / 60); const m = i % 60;
+                table.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+            }
+            const next = table.find(t => {
+                const [h, m] = t.split(':').map(Number);
+                return (h * 60 + m) > nowMins;
+            });
+            return next || table[0];
+        }
+
+        function selectDirection(dir) {
+            appState.selectedDirection = dir;
+            document.querySelectorAll('.dir-btn').forEach(b => {
+                if(b.innerText === dir) {
+                    b.classList.add('bg-[#000a33]', 'border-[#997a00]', 'text-white', 'shadow-md');
+                    b.classList.remove('bg-white', 'border-slate-100', 'text-slate-300');
+                } else {
+                    b.classList.remove('bg-[#000a33]', 'border-[#997a00]', 'text-white', 'shadow-md');
+                    b.classList.add('bg-white', 'border-slate-100', 'text-slate-300');
+                }
+            });
+            AudioSys.play('click');
+        }
+
+        function renderOperationUI() {
+            const count = appState.tripCount + 1;
+            document.getElementById('trip-badge').innerText = count;
+            document.getElementById('trip-label').innerText = `Viagem ${count} de 2`;
+            document.getElementById('op-mapa').innerText = appState.currentLine.mapa;
+            document.getElementById('op-linha').innerText = appState.currentLine.linha;
+            document.getElementById('op-next-time').innerText = getNextDeparture();
+            
+            const pre = document.getElementById('panel-pre-trip');
+            const active = document.getElementById('panel-active-trip');
+            const timerBox = document.getElementById('trip-timer-box');
+            const btn = document.getElementById('btn-trip-action');
+
+            if(appState.tripStartTime) {
+                pre.classList.add('hidden');
+                active.classList.remove('hidden');
+                timerBox.classList.remove('hidden');
+                btn.innerText = "FINALIZAR VIAGEM";
+                btn.className = "w-full p-6 rounded-2xl font-black text-xl text-white shadow-xl bg-red-600 border-b-4 border-black/20";
+                
+                document.getElementById('active-line').innerText = appState.currentLine.linha;
+                document.getElementById('active-dir').innerText = appState.selectedDirection;
+                document.getElementById('active-time').innerText = getNextDeparture();
+                document.getElementById('active-prefix').innerText = appState.vehiclePrefix;
+            } else {
+                pre.classList.remove('hidden');
+                active.classList.add('hidden');
+                timerBox.classList.add('hidden');
+                btn.innerText = "CONFIRMAR SAÍDA";
+                btn.className = "w-full p-6 rounded-2xl font-black text-xl text-white shadow-xl bg-green-600 border-b-4 border-black/20";
+                document.getElementById('vehicle-prefix').value = appState.vehiclePrefix;
+            }
+        }
+
+        function handleTripAction() {
+            if(!appState.tripStartTime) {
+                const prefix = document.getElementById('vehicle-prefix').value;
+                const err = document.getElementById('error-alert');
+                const errTxt = document.getElementById('error-text');
+
+                if(!prefix || prefix.length < 2) {
+                    err.classList.remove('hidden');
+                    errTxt.innerText = "Informe o Prefixo do Veículo!";
+                    return;
+                }
+                if(!appState.selectedDirection) {
+                    err.classList.remove('hidden');
+                    errTxt.innerText = "Selecione o Sentido da Viagem!";
+                    return;
+                }
+
+                err.classList.add('hidden');
+                appState.vehiclePrefix = prefix;
+                appState.tripStartTime = new Date();
+                
+                appState.timerInterval = setInterval(() => {
+                    const diff = Math.floor((new Date() - appState.tripStartTime) / 1000);
+                    const mins = String(Math.floor(diff / 60)).padStart(2, '0');
+                    const secs = String(diff % 60).padStart(2, '0');
+                    document.getElementById('duration-clock').innerText = `${mins}:${secs}`;
+                }, 1000);
+                
+                renderOperationUI();
+                AudioSys.play('click');
+            } else {
+                toggleConfirm(true);
+            }
+        }
+
+        function finalizarViagemDefinitivo() {
+            clearInterval(appState.timerInterval);
+            const duration = document.getElementById('duration-clock').innerText;
+            
+            const log = {
+                ...appState.currentLine,
+                sentido: appState.selectedDirection,
+                prefixo: appState.vehiclePrefix,
+                saida: getNextDeparture(),
+                duration: duration,
+                timestamp: new Date().toLocaleTimeString()
+            };
+            
+            appState.history.unshift(log);
+            appState.tripCount++;
+            appState.tripStartTime = null;
+            appState.selectedDirection = '';
+            
+            toggleConfirm(false);
+            
+            if(appState.tripCount >= 2) {
+                document.getElementById('modal-congrats').classList.remove('hidden');
+                document.getElementById('modal-congrats').classList.add('flex');
+                AudioSys.play('success');
+            } else {
+                renderOperationUI();
+                AudioSys.play('click');
+            }
+        }
+
+        function handleDecision(type) {
+            document.getElementById('modal-congrats').classList.add('hidden');
+            document.getElementById('modal-congrats').classList.remove('flex');
+            if(type === 'continue') {
+                renderOperationUI();
+            } else {
+                setScreen('menu');
+            }
+        }
+
+        // --- HISTÓRICO ---
+        function renderHistory() {
+            const cont = document.getElementById('history-container');
+            if(appState.history.length === 0) {
+                cont.innerHTML = `<div class="h-48 border-4 border-dashed border-slate-100 rounded-[3rem] flex flex-col items-center justify-center text-slate-200">
+                    <i data-lucide="clock" class="w-12 h-12 mb-4 opacity-10"></i>
+                    <p class="text-[10px] font-black uppercase text-center px-10">Escolha uma escala diária para começar</p>
+                </div>`;
+            } else {
+                let html = `<div class="bg-yellow-50 p-4 rounded-2xl border-2 border-yellow-200 mb-2 text-center">
+                    <p class="text-[10px] font-black text-yellow-800 uppercase leading-tight italic">TIRE UM PRINT E ENVIE NO WHATSAPP DA EMPRESA!</p>
+                </div>`;
+                appState.history.forEach(h => {
+                    html += `<div class="p-4 bg-white rounded-2xl shadow-sm border-l-8 border-green-500 flex justify-between items-center animate-in slide-in-from-left">
+                        <div>
+                            <p class="text-xs font-black text-[#000a33] uppercase leading-none">${h.linha} • Carro ${h.prefixo}</p>
+                            <p class="text-[8px] font-bold text-slate-400 mt-1 uppercase leading-none">${h.mapa} • ${h.sentido}</p>
+                        </div>
+                        <p class="text-xs font-black text-green-600 leading-none">${h.duration}</p>
+                    </div>`;
+                });
+                html += `<a href="${WHATSAPP_LINK}" target="_blank" class="w-full bg-[#25D366] text-white p-5 rounded-[2rem] font-black text-xs flex items-center justify-center gap-3 shadow-xl mt-4 active:scale-95">
+                    <i data-lucide="share-2" class="w-5 h-5"></i> ENVIAR NO WHATSAPP
+                </a>`;
+                cont.innerHTML = html;
+            }
+            lucide.createIcons();
+        }
+
+        // --- MODAIS ---
+        function toggleHelp(show) { document.getElementById('modal-help').style.display = show ? 'flex' : 'none'; AudioSys.play('click'); }
+        function toggleConfirm(show) { document.getElementById('modal-confirm').style.display = show ? 'flex' : 'none'; AudioSys.play('click'); }
+
+        // --- RELÓGIO ---
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+        }, 1000);
+
+        window.onload = () => {
+            lucide.createIcons();
+            setTimeout(() => setScreen('login'), 3500);
+        };
+    </script>
+</body>
+</html>
+
+```
